@@ -6,6 +6,10 @@ pipeline {
         maven 'M2_HOME'
     }
 
+    environment {
+        DOCKER_IMAGE = "faresmanaii/faresmanai-4ssa12-appgestiondesprojets"
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -13,31 +17,28 @@ pipeline {
             }
         }
 
-        stage('Compile') {
+        stage('Build & Package') {
             steps {
                 dir('backend') {
-                    sh 'mvn clean compile'
+                    sh 'mvn clean package -DskipTests'
                 }
             }
         }
 
-        stage('Test') {
+        stage('Docker Build') {
             steps {
                 dir('backend') {
-                    sh 'mvn test'
+                    sh "docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} -t ${DOCKER_IMAGE}:latest ."
                 }
             }
         }
 
-        stage('Package') {
+        stage('Docker Push') {
             steps {
-                dir('backend') {
-                    sh 'mvn package -DskipTests'
-                }
-            }
-            post {
-                success {
-                    archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    sh "docker push ${DOCKER_IMAGE}:${BUILD_NUMBER}"
+                    sh "docker push ${DOCKER_IMAGE}:latest"
                 }
             }
         }

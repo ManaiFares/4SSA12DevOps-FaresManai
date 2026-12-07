@@ -37,7 +37,7 @@ pipeline {
             steps {
                 dir('backend') {
                     withSonarQubeEnv('SonarQube-Server') {
-                        sh 'mvn sonar:sonar -Dsonar.projectKey=4ssa12-devops-faresmanai -Dsonar.projectName=4SSA12DevOps-FaresManai'
+                        sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar -Dsonar.projectKey=4ssa12-devops-faresmanai -Dsonar.projectName=4SSA12DevOps-FaresManai -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_AUTH_TOKEN'
                     }
                 }
             }

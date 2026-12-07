@@ -11,16 +11,50 @@ pipeline {
     }
 
     stages {
-        stage('Checkout') {
+        stage('GIT') {
             steps {
                 git branch: 'main', url: 'https://github.com/ManaiFares/4SSA12DevOps-FaresManai.git'
             }
         }
 
-        stage('Build & Package') {
+        stage('Build') {
             steps {
                 dir('backend') {
-                    sh 'mvn clean package -DskipTests'
+                    sh 'mvn clean compile'
+                }
+            }
+        }
+
+        stage('Tests') {
+            steps {
+                dir('backend') {
+                    sh 'mvn test'
+                }
+            }
+        }
+
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube-Server') {
+                        sh 'mvn sonar:sonar -Dsonar.projectKey=4ssa12-devops-faresmanai -Dsonar.projectName=4SSA12DevOps-FaresManai'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                dir('backend') {
+                    sh 'mvn package -DskipTests'
                 }
             }
         }
